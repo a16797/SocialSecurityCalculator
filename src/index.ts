@@ -239,7 +239,8 @@ function retirementDateAdjustedPayment(dates: RetirementDates, colaAdjustedPIA: 
         adjustedBenefits = calculateDelayedRetirementIncrease(dates.eclBirthDate, colaAdjustedPIA, earlyRetireMonths);
     }
 
-    return Math.floor(adjustedBenefits);
+    // Like SSA, down to ten cents and then to a dollar
+    return Math.floor(roundToFloorTenCents(adjustedBenefits));
 }
 
 // COLA adjustments: the COLA for year Y (effective December Y, first paid in January Y+1)
@@ -412,7 +413,7 @@ function calculateFamilyMaximum(pia: number, [bp1, bp2, bp3]: [number, number, n
     if (pia > bp2) max += 1.34 * (Math.min(pia, bp3) - bp2);
     if (pia > bp3) max += 1.75 * (pia - bp3);
     // SSA: round total down to next lower $0.10
-    return Math.floor(max * 10) / 10;
+    return roundToFloorTenCents(max);
 }
 
 // Check if disability date violates the 5-year rule
@@ -464,8 +465,12 @@ function monthsDifference(date1: Date, date2: Date): number {
     return months1 - months2;
 }
 
+/**
+ * Rounds down to a multiple of ten cents. An exact multiple can come out a hair lower in floating point (3,250.80 as
+ * 3250.7999999999997): the tolerance keeps it, and is too small to round up an amount that really is lower.
+ */
 function roundToFloorTenCents(amount: number): number {
-    return Math.floor(amount * 10) / 10;
+    return Math.floor(amount * 10 + 1e-6) / 10;
 }
 
 function validateAsOf(asOf: Date): void {
