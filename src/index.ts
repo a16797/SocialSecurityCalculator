@@ -210,25 +210,9 @@ function validateInputs(birthday: Date, retirementDate: Date, earnings: Earnings
 // Retirement date calculations
 function calculateRetirementDates(birthday: Date, retirementDate: Date): RetirementDates {
     const eclBirthDate = getEnglishCommonLawDate(birthday);
-    const fraMonths = getFullRetirementMonths(eclBirthDate);
-
-    const earliestRetirement = new Date(
-        eclBirthDate.getFullYear() + EARLY_RETIREMENT_AGE,
-        eclBirthDate.getMonth(),
-        eclBirthDate.getDate(),
-    );
-
-    const fullRetirement = new Date(
-        eclBirthDate.getFullYear(),
-        eclBirthDate.getMonth() + fraMonths,
-        eclBirthDate.getDate(),
-    );
-
-    const maxRetirement = new Date(
-        eclBirthDate.getFullYear() + MAX_RETIREMENT_AGE,
-        eclBirthDate.getMonth(),
-        eclBirthDate.getDate(),
-    );
+    const earliestRetirement = getDateAttained(eclBirthDate, EARLY_RETIREMENT_AGE * 12);
+    const fullRetirement = getDateAttained(eclBirthDate, getFullRetirementMonths(eclBirthDate));
+    const maxRetirement = getDateAttained(eclBirthDate, MAX_RETIREMENT_AGE * 12);
 
     const adjusted = retirementDate > maxRetirement ? maxRetirement : retirementDate;
 
@@ -461,6 +445,17 @@ export function getEnglishCommonLawDate(date: Date): Date {
     const eclDate = new Date(date);
     eclDate.setDate(eclDate.getDate() - 1);
     return eclDate;
+}
+
+/**
+ * The date an age, given in months, is attained. If the month has no such day it's the last day of the month: 66 years
+ * and 10 months after April 30, 1959 is February 28, 2026 (a Date built from those parts would roll over to March 2).
+ */
+function getDateAttained(eclBirthDate: Date, ageInMonths: number): Date {
+    const year = eclBirthDate.getFullYear();
+    const month = eclBirthDate.getMonth() + ageInMonths;
+    const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(eclBirthDate.getDate(), lastDayOfMonth));
 }
 
 function monthsDifference(date1: Date, date2: Date): number {
